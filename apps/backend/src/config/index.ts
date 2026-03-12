@@ -12,6 +12,7 @@ console.log('🔍 Checking environment variables...');
 console.log('SKIP_DOTENV:', process.env.SKIP_DOTENV);
 console.log('NODE_ENV:', process.env.NODE_ENV);
 console.log('OPENAI_API_KEY exists:', !!process.env.OPENAI_API_KEY);
+console.log('SKIP_AI_VERIFICATION:', process.env.SKIP_AI_VERIFICATION);
 
 // Only load .env files if critical environment variables are not already set
 // This allows deployment platforms (Coolify, Railway, etc.) to provide env vars directly
@@ -47,6 +48,7 @@ export const CREDENTIALS = process.env.CREDENTIALS === 'true';
 export const { NODE_ENV, PORT, LOG_FORMAT, LOG_DIR, ORIGIN } = validatedEnv;
 
 export const { OPENAI_API_KEY } = validatedEnv;
+export const { SKIP_AI_VERIFICATION } = validatedEnv;
 export const { MAX_FILE_SIZE } = validatedEnv;
 export const { ADMIN_MNEMONIC, ADMIN_ADDRESS } = validatedEnv;
 export const { NETWORK_URL, NETWORK_TYPE } = validatedEnv;

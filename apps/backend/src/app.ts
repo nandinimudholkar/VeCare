@@ -13,6 +13,7 @@ import { Routes } from '@interfaces/routes.interface';
 import { ErrorMiddleware } from '@middlewares/error.middleware';
 import { logger, stream } from '@utils/logger';
 import bodyParser from 'body-parser';
+import type { Server } from 'http';
 
 export class App {
   public app: express.Application;
@@ -32,12 +33,37 @@ export class App {
   }
 
   public listen() {
-    this.app.listen(this.port, () => {
-      logger.info(`=================================`);
-      logger.info(`======= ENV: ${this.env} =======`);
-      logger.info(`🚀 App listening on the port ${this.port}`);
-      logger.info(`=================================`);
-    });
+    const requestedPort = Number(this.port);
+    const startingPort = Number.isFinite(requestedPort) ? requestedPort : 3000;
+
+    const tryListen = (port: number, attempt: number): Promise<Server> => {
+      return new Promise((resolve, reject) => {
+        const server = this.app
+          .listen(port, () => resolve(server))
+          .on('error', (err: NodeJS.ErrnoException) => {
+            // In dev, if the port is taken (e.g. another nodemon instance), try the next port.
+            if (err.code === 'EADDRINUSE' && this.env === 'development' && attempt < 10) {
+              resolve(tryListen(port + 1, attempt + 1) as unknown as Server);
+              return;
+            }
+            reject(err);
+          });
+      });
+    };
+
+    void tryListen(startingPort, 0)
+      .then(server => {
+        const addr = server.address();
+        const actualPort = typeof addr === 'object' && addr ? addr.port : startingPort;
+        this.port = actualPort;
+        logger.info(`=================================`);
+        logger.info(`======= ENV: ${this.env} =======`);
+        logger.info(`🚀 App listening on the port ${this.port}`);
+        logger.info(`=================================`);
+      })
+      .catch(err => {
+        throw err;
+      });
   }
 
   public getServer() {

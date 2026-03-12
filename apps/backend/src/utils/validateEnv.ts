@@ -22,6 +22,8 @@ export const ValidateEnv = () => {
     ADMIN_PRIVATE_KEY: str({ default: '' }),
     NETWORK_URL: str({ devDefault: 'http://localhost:8669' }),
     NETWORK_TYPE: str({ devDefault: 'solo' }),
+    // When "true"/"1" and NODE_ENV=development, medical verification returns a mock result (no OpenAI call)
+    SKIP_AI_VERIFICATION: str({ default: '' }),
     OPENAI_API_KEY: openApiKey({ default: '' }),
     MAX_FILE_SIZE: str({ devDefault: '10mb' }),
     ADMIN_ADDRESS: str({ default: '' }),

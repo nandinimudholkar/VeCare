@@ -1,5 +1,5 @@
 import { HttpException } from '@/exceptions/HttpException';
-import { veCareContract } from '@/utils/thor';
+import { getVeCareContractForTx, veCareContractReadOnly } from '@/utils/thor';
 import { Service } from 'typedi';
 import { unitsUtils } from '@vechain/sdk-core';
 
@@ -165,7 +165,10 @@ export class VeCareContractsService {
     try {
       const goalInWei = unitsUtils.parseUnits(goalAmount, 'ether');
 
-      const result = await (await veCareContract.transact.createCampaign(title, description, medicalDocumentHash, goalInWei, durationDays)).wait();
+      const veCareContract = getVeCareContractForTx();
+      const result = await (
+        await veCareContract.transact.createCampaign(title, description, medicalDocumentHash, goalInWei, durationDays)
+      ).wait();
 
       if (result.reverted) {
         return { success: false };
@@ -209,6 +212,7 @@ export class VeCareContractsService {
    */
   public async verifyCampaign(campaignId: number, verified: boolean): Promise<boolean> {
     try {
+      const veCareContract = getVeCareContractForTx();
       const result = await (await veCareContract.transact.verifyCampaign(campaignId, verified)).wait();
 
       return !result.reverted;
@@ -223,7 +227,7 @@ export class VeCareContractsService {
    */
   public async getCampaign(campaignId: number): Promise<Campaign | null> {
     try {
-      const result = await veCareContract.read.getCampaign(campaignId);
+      const result = await veCareContractReadOnly.read.getCampaign(campaignId);
 
       if (!result || result.length === 0) {
         if (process.env.NODE_ENV === 'development' && campaignId >= 1 && campaignId <= 8) {
@@ -265,7 +269,7 @@ export class VeCareContractsService {
     try {
       let totalCampaigns = 0;
       try {
-        const campaignCountResult = await veCareContract.read.campaignCounter();
+        const campaignCountResult = await veCareContractReadOnly.read.campaignCounter();
         totalCampaigns = Number(campaignCountResult?.[0] ?? 0);
         if (!Number.isFinite(totalCampaigns) || totalCampaigns < 0) totalCampaigns = 0;
       } catch (readError: unknown) {
@@ -315,7 +319,7 @@ export class VeCareContractsService {
    */
   public async getCreatorProfile(creatorAddress: string): Promise<CreatorProfile | null> {
     try {
-      const result = await veCareContract.read.getCreatorProfile(creatorAddress);
+      const result = await veCareContractReadOnly.read.getCreatorProfile(creatorAddress);
 
       if (!result || result.length === 0) {
         return null;
@@ -342,7 +346,7 @@ export class VeCareContractsService {
    */
   public async getDonation(campaignId: number, donorAddress: string): Promise<string> {
     try {
-      const result = await veCareContract.read.getDonation(campaignId, donorAddress);
+      const result = await veCareContractReadOnly.read.getDonation(campaignId, donorAddress);
       return unitsUtils.formatUnits(result[0], 'ether');
     } catch (error) {
       console.error('Error getting donation:', error);
@@ -355,7 +359,7 @@ export class VeCareContractsService {
    */
   public async isGoalReached(campaignId: number): Promise<boolean> {
     try {
-      const result = await veCareContract.read.isGoalReached(campaignId);
+      const result = await veCareContractReadOnly.read.isGoalReached(campaignId);
       return Boolean(result[0]);
     } catch (error) {
       console.error('Error checking goal status:', error);
@@ -368,7 +372,7 @@ export class VeCareContractsService {
    */
   public async getCampaignUpdateCount(campaignId: number): Promise<number> {
     try {
-      const result = await veCareContract.read.getCampaignUpdateCount(campaignId);
+      const result = await veCareContractReadOnly.read.getCampaignUpdateCount(campaignId);
       return Number(result[0]);
     } catch (error) {
       console.error('Error getting update count:', error);
